@@ -1,0 +1,1546 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Cognitive Test Trainer</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <style>
+    :root{
+      --bg0:#0b1020; --bg1:#0f1733;
+      --card:rgba(255,255,255,.08);
+      --stroke:rgba(255,255,255,.14);
+      --text:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.70);
+      --muted2:rgba(255,255,255,.55);
+      --good:#3ddc97; --warn:#ffcc66; --bad:#ff5a6a; --accent:#7c5cff;
+      --shadow: 0 18px 50px rgba(0,0,0,.45);
+      --r:18px; --r2:14px;
+      --font: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:var(--font); color:var(--text);
+      background:
+        radial-gradient(1200px 800px at 10% 10%, rgba(124,92,255,.22), transparent 55%),
+        radial-gradient(1000px 700px at 90% 20%, rgba(61,220,151,.18), transparent 60%),
+        radial-gradient(900px 700px at 70% 90%, rgba(255,90,106,.14), transparent 55%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+    }
+    .app{min-height:100%; display:flex; flex-direction:column;}
+    .top{
+      position:sticky; top:0; z-index:30;
+      padding:calc(14px + var(--safe-top)) 14px 12px;
+      backdrop-filter: blur(10px);
+      background:linear-gradient(180deg, rgba(11,16,32,.92), rgba(11,16,32,.65));
+      border-bottom:1px solid rgba(255,255,255,.10);
+    }
+    .topRow{display:flex; align-items:flex-start; justify-content:space-between; gap:12px;}
+    .brand{display:flex; flex-direction:column; gap:6px; min-width:0;}
+    .brand h1{margin:0; font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+    .brand p{margin:0; font-size:12px; color:var(--muted); line-height:1.35;}
+    .badge{
+      display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted);
+      padding:8px 10px; background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.10); border-radius:999px; white-space:nowrap;
+    }
+    .dot{width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,.45); box-shadow:0 0 0 4px rgba(255,255,255,.06);}
+    .dot.live{background:var(--good); box-shadow:0 0 0 4px rgba(61,220,151,.16);}
+    .dot.pause{background:var(--warn); box-shadow:0 0 0 4px rgba(255,204,102,.16);}
+    .dot.done{background:rgba(255,255,255,.55);}
+
+    .main{
+      padding:14px; display:flex; flex-direction:column; gap:12px; flex:1;
+      max-width:980px; width:100%; margin:0 auto;
+    }
+    .card{
+      background:linear-gradient(180deg, var(--card), rgba(255,255,255,.06));
+      border:1px solid var(--stroke); border-radius:var(--r); box-shadow:var(--shadow); overflow:hidden;
+    }
+    .cardHead{padding:14px 14px 12px; border-bottom:1px solid rgba(255,255,255,.10); display:flex; align-items:flex-start; justify-content:space-between; gap:10px;}
+    .cardHead h2{margin:0; font-size:14px;}
+    .cardHead small{display:block; color:var(--muted); margin-top:6px; line-height:1.35;}
+    .cardBody{padding:14px;}
+
+    .tabs{display:flex; gap:10px;}
+    .tab{
+      flex:1; border-radius:14px; padding:10px 12px; text-align:center;
+      font-weight:900; font-size:13px; background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12); color:var(--muted);
+      user-select:none; cursor:pointer; transition:.2s ease;
+    }
+    .tab.active{
+      color:var(--text);
+      background:linear-gradient(180deg, rgba(124,92,255,.95), rgba(124,92,255,.75));
+      border-color:rgba(124,92,255,.50); box-shadow:0 12px 28px rgba(124,92,255,.20);
+    }
+
+    .grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+    @media (max-width:520px){ .grid{grid-template-columns:1fr;} }
+
+    label{display:block; font-size:12px; color:var(--muted); margin:0 0 8px;}
+    .field{
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+      border-radius:var(--r2); padding:12px 12px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .field input, .field select{
+      width:100%; appearance:none; background:transparent; border:0; outline:none; color:var(--text); font-size:14px;
+    }
+    .hint{font-size:11px; color:var(--muted2); margin-top:8px; line-height:1.35;}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;}
+
+    .pill{
+      padding:10px 10px; border-radius:14px; border:1px solid rgba(255,255,255,.12);
+      background:rgba(255,255,255,.06); font-size:12px; color:var(--muted);
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex:1;
+    }
+    .pill b{color:rgba(255,255,255,.88); font-variant-numeric: tabular-nums; font-weight:900;}
+
+    .hidden{display:none !important;}
+
+    /* Session */
+    .sessionTop{display:flex; gap:10px; align-items:center; justify-content:space-between;}
+    .timer{
+      margin-top:12px; font-variant-numeric: tabular-nums; font-size:56px; font-weight:1000; letter-spacing:.4px; line-height:1;
+    }
+    .timer.good{color:var(--text)} .timer.warn{color:var(--warn)} .timer.bad{color:var(--bad)}
+    .bar{margin-top:12px; height:10px; border-radius:999px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.10); overflow:hidden;}
+    .bar > div{height:100%; width:0%; background:linear-gradient(90deg, rgba(61,220,151,.95), rgba(124,92,255,.95)); border-radius:999px; transition:width .25s ease;}
+
+    .qBox{
+      margin-top:14px; padding:14px; border-radius:var(--r); border:1px solid rgba(255,255,255,.12);
+      background:
+        radial-gradient(700px 240px at 20% 20%, rgba(124,92,255,.20), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .qMeta{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap;}
+    .tag{
+      font-size:12px; color:rgba(255,255,255,.86); padding:7px 10px; border-radius:999px;
+      background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); font-weight:900;
+    }
+    .qText{margin:0; font-size:15px; line-height:1.45;}
+    .opts{margin-top:12px; display:grid; grid-template-columns:1fr; gap:10px;}
+    .opt{
+      width:100%; text-align:left; border-radius:16px; padding:14px;
+      font-weight:900; font-size:14px; color:var(--text);
+      background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+      transition:.15s ease; cursor:pointer; user-select:none;
+      display:flex; gap:12px; align-items:flex-start;
+    }
+    .opt .key{
+      width:28px; height:28px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+      background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+    }
+    .opt:hover{background:rgba(255,255,255,.09); border-color:rgba(255,255,255,.18);}
+    .opt:active{transform:translateY(1px);}
+    .opt.locked{cursor:not-allowed; opacity:.65;}
+    .opt.correct{border-color: rgba(61,220,151,.55); background:rgba(61,220,151,.10);}
+    .opt.wrong{border-color: rgba(255,90,106,.55); background:rgba(255,90,106,.10);}
+
+    /* Dashboard */
+    canvas{width:100%; height:180px; border-radius:16px; border:1px solid rgba(255,255,255,.10); background:rgba(255,255,255,.04);}
+    .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px;}
+    @media (max-width:520px){ .stats{grid-template-columns:1fr;} }
+    .stat{
+      border-radius:16px; padding:12px; background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12); display:flex; align-items:center; justify-content:space-between; gap:10px;
+      color:var(--muted); font-size:12px;
+    }
+    .stat b{color:rgba(255,255,255,.92); font-variant-numeric: tabular-nums; font-size:14px; font-weight:1000;}
+    .list{display:flex; flex-direction:column; gap:10px; margin-top:12px;}
+    .item{
+      border-radius:16px; padding:12px; background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12); display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+    }
+    .item .left{display:flex; flex-direction:column; gap:6px; min-width:0;}
+    .item .t{font-weight:1000; font-size:13px;}
+    .item .s{color:var(--muted); font-size:12px; line-height:1.3;}
+    .item .right{font-variant-numeric: tabular-nums; font-weight:1000; padding:8px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.07); white-space:nowrap;}
+
+    /* Sticky controls */
+    .bottom{
+      position:sticky; bottom:0; z-index:40;
+      padding:12px 14px calc(12px + var(--safe-bottom));
+      backdrop-filter: blur(12px);
+      background:linear-gradient(180deg, rgba(11,16,32,.35), rgba(11,16,32,.88));
+      border-top:1px solid rgba(255,255,255,.10);
+    }
+    .btnRow{display:flex; gap:10px; flex-wrap:wrap;}
+    button{
+      border:0; outline:none; cursor:pointer;
+      border-radius:16px; padding:13px 14px; font-weight:1000; font-size:13px; color:var(--text);
+      background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+      transition:transform .06s ease, background .2s ease, border-color .2s ease;
+      display:inline-flex; align-items:center; gap:10px; user-select:none;
+      flex:1; min-width:140px; justify-content:center;
+    }
+    button:hover{background:rgba(255,255,255,.11); border-color:rgba(255,255,255,.18);}
+    button:active{transform:translateY(1px);}
+    button.primary{background:linear-gradient(180deg, rgba(124,92,255,.95), rgba(124,92,255,.75)); border-color:rgba(124,92,255,.50); box-shadow:0 12px 28px rgba(124,92,255,.25);}
+    button.good{background:linear-gradient(180deg, rgba(61,220,151,.92), rgba(61,220,151,.70)); border-color:rgba(61,220,151,.50);}
+    button.warn{background:linear-gradient(180deg, rgba(255,204,102,.92), rgba(255,204,102,.70)); border-color:rgba(255,204,102,.50); color:rgba(10,10,10,.85);}
+    button.danger{background:linear-gradient(180deg, rgba(255,90,106,.92), rgba(255,90,106,.70)); border-color:rgba(255,90,106,.50);}
+    button:disabled{opacity:.55; cursor:not-allowed; transform:none;}
+
+    .toast{
+      position:fixed; left:50%; transform:translateX(-50%);
+      bottom:calc(84px + var(--safe-bottom)); z-index:60;
+      width:min(520px, calc(100% - 24px));
+      padding:10px 12px; border-radius:16px;
+      background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12);
+      color:rgba(255,255,255,.86); font-size:12px;
+      display:none; backdrop-filter: blur(10px);
+    }
+    .toast.show{display:block;}
+  </style>
+</head>
+
+<body>
+<div class="app">
+  <header class="top">
+    <div class="topRow">
+      <div class="brand">
+        <h1>Cognitive Test Trainer</h1>
+        <p>Adaptive difficulty • Skip + Flag • Dashboard • PWA offline</p>
+      </div>
+      <div class="badge">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText">Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Setup -->
+    <section class="card" id="setupCard">
+      <div class="cardHead">
+        <div>
+          <h2>Mode</h2>
+          <small>Daily Drill builds consistency. Custom Session targets weak areas.</small>
+        </div>
+      </div>
+      <div class="cardBody">
+        <div class="tabs">
+          <div class="tab active" id="tabDaily">Daily Drill</div>
+          <div class="tab" id="tabCustom">Custom</div>
+          <div class="tab" id="tabDash">Dashboard</div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div id="dailyPane">
+          <div class="grid">
+            <div>
+              <label>Daily questions</label>
+              <div class="field"><input id="dailyCount" type="number" min="5" max="60" step="1" value="15"></div>
+              <div class="hint">15Q / 12m is a solid default.</div>
+            </div>
+            <div>
+              <label>Total time (minutes)</label>
+              <div class="field"><input id="dailyMinutes" type="number" min="1" max="90" step="1" value="12"></div>
+              <div class="hint">Time per question is auto-calculated.</div>
+            </div>
+
+            <div>
+              <label>Alert</label>
+              <div class="field">
+                <select id="alertMode">
+                  <option value="beep" selected>Beep at 2s</option>
+                  <option value="beepvibe">Beep + vibrate</option>
+                  <option value="silent">Silent</option>
+                </select>
+              </div>
+              <div class="hint">Vibration works on supported phones.</div>
+            </div>
+
+            <div>
+              <label>Question mix</label>
+              <div class="field">
+                <select id="mixMode">
+                  <option value="balanced" selected>Balanced</option>
+                  <option value="mathheavy">Math-heavy</option>
+                  <option value="logicheavy">Logic-heavy</option>
+                  <option value="sequenceheavy">Sequence-heavy</option>
+                  <option value="wordheavy">Word-heavy</option>
+                </select>
+              </div>
+              <div class="hint">Balanced matches most real tests.</div>
+            </div>
+
+            <div>
+              <label>Adaptive difficulty</label>
+              <div class="field">
+                <select id="adaptMode">
+                  <option value="on" selected>On (recommended)</option>
+                  <option value="off">Off (fixed)</option>
+                </select>
+              </div>
+              <div class="hint">On = harder if you’re fast + accurate.</div>
+            </div>
+
+            <div>
+              <label>Start difficulty (1–7)</label>
+              <div class="field"><input id="startDiff" type="number" min="1" max="7" step="1" value="3"></div>
+              <div class="hint">3 is a safe starting point.</div>
+            </div>
+          </div>
+
+          <div style="height:12px"></div>
+          <div class="row">
+            <div class="pill"><span>Time per question</span><b id="tpqView">48s</b></div>
+            <div class="pill"><span>Daily streak</span><b id="streakView">0</b></div>
+            <div class="pill"><span>Current level</span><b id="levelView">3</b></div>
+          </div>
+        </div>
+
+        <div id="customPane" class="hidden">
+          <div class="grid">
+            <div>
+              <label>Questions</label>
+              <div class="field"><input id="qCount" type="number" min="5" max="80" step="1" value="25"></div>
+            </div>
+            <div>
+              <label>Total time (minutes)</label>
+              <div class="field"><input id="timeMinutes" type="number" min="1" max="120" step="1" value="12"></div>
+            </div>
+            <div>
+              <label>Focus</label>
+              <div class="field">
+                <select id="focusType">
+                  <option value="all" selected>All types</option>
+                  <option value="math">Math</option>
+                  <option value="sequence">Sequences</option>
+                  <option value="logic">Logic</option>
+                  <option value="word">Word problems</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label>Adaptive difficulty</label>
+              <div class="field">
+                <select id="adaptMode2">
+                  <option value="on" selected>On</option>
+                  <option value="off">Off</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label>Start difficulty (1–7)</label>
+              <div class="field"><input id="startDiff2" type="number" min="1" max="7" step="1" value="3"></div>
+            </div>
+            <div>
+              <label>Alert</label>
+              <div class="field">
+                <select id="alertMode2">
+                  <option value="beep" selected>Beep at 2s</option>
+                  <option value="beepvibe">Beep + vibrate</option>
+                  <option value="silent">Silent</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="hint">Custom is best for fixing one weakness fast.</div>
+        </div>
+
+        <div id="dashPane" class="hidden">
+          <div class="hint">Local dashboard (stored on your phone). No internet needed.</div>
+          <div style="height:10px"></div>
+          <canvas id="trendChart" width="900" height="180"></canvas>
+          <div class="stats">
+            <div class="stat"><span>Last score</span><b id="lastScore">—</b></div>
+            <div class="stat"><span>Last accuracy</span><b id="lastAcc">—</b></div>
+            <div class="stat"><span>7-day avg accuracy</span><b id="avg7Acc">—</b></div>
+            <div class="stat"><span>Avg sec / question</span><b id="avgSec">—</b></div>
+            <div class="stat"><span>Weakest type</span><b id="weakType">—</b></div>
+            <div class="stat"><span>Current level</span><b id="curLevelDash">—</b></div>
+          </div>
+
+          <div style="height:12px"></div>
+          <div class="row">
+            <button id="clearHistoryBtn" class="warn" style="flex:1">🧹 Clear history</button>
+            <button id="exportBtn" class="good" style="flex:1">⬇ Export history (JSON)</button>
+          </div>
+
+          <div class="list" id="historyList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Session -->
+    <section class="card hidden" id="sessionCard">
+      <div class="cardHead">
+        <div>
+          <h2>Session</h2>
+          <small>Auto-advance at 0. Use Skip when stuck. Flag questions you want to review later.</small>
+        </div>
+      </div>
+      <div class="cardBody">
+        <div class="sessionTop">
+          <div class="pill"><span>Question</span><b id="qProgress">1 / 15</b></div>
+          <div class="pill"><span>Total left</span><b id="totalLeft">12:00</b></div>
+          <div class="pill"><span>Level</span><b id="levelNow">3</b></div>
+        </div>
+
+        <div id="timer" class="timer good">48</div>
+        <div class="bar"><div id="barFill"></div></div>
+
+        <div class="qBox">
+          <div class="qMeta">
+            <div class="tag" id="qTypeTag">Math</div>
+            <div class="tag" id="paceTag">48s/Q</div>
+            <div class="tag" id="flagTag">Not flagged</div>
+          </div>
+          <p class="qText" id="qText">Question...</p>
+          <div class="opts" id="options"></div>
+          <div class="hint" style="margin-top:10px">Rule: if unsure at ~⅓ of time, guess or Skip.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section class="card hidden" id="resultsCard">
+      <div class="cardHead">
+        <div>
+          <h2>Results</h2>
+          <small>Review misses + flagged items. Your difficulty will adapt next time.</small>
+        </div>
+      </div>
+      <div class="cardBody">
+        <div class="stats">
+          <div class="stat"><span>Score</span><b id="scoreView">0/0</b></div>
+          <div class="stat"><span>Accuracy</span><b id="accView">0%</b></div>
+          <div class="stat"><span>Avg sec / question</span><b id="avgView">0s</b></div>
+          <div class="stat"><span>Completed</span><b id="doneView">0</b></div>
+          <div class="stat"><span>New level</span><b id="newLevelView">—</b></div>
+          <div class="stat"><span>Weak area</span><b id="weakAreaView">—</b></div>
+        </div>
+        <div style="height:10px"></div>
+        <div class="hint">Missed or flagged (tap to view explanation):</div>
+        <div class="list" id="reviewList"></div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast"></div>
+  </main>
+
+  <!-- Controls -->
+  <footer class="bottom">
+    <div class="btnRow">
+      <button id="startBtn" class="primary">▶ Start</button>
+      <button id="pauseBtn">⏸ Pause</button>
+      <button id="skipBtn">⏭ Skip</button>
+      <button id="flagBtn" class="good">🚩 Flag</button>
+      <button id="resetBtn" class="danger">↺ Reset</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* =========================
+   STORAGE + CONSTANTS
+========================= */
+const LS = {
+  historyKey: "ctt_history_v2",
+  streakKey:  "ctt_streak_v2",
+  lastDoneKey:"ctt_last_done_v2",
+  levelKey:   "ctt_level_v2",
+};
+
+const TYPES = ["math","sequence","logic","word"];
+const TYPE_LABEL = {math:"Math", sequence:"Sequence", logic:"Logic", word:"Word"};
+const $ = (id) => document.getElementById(id);
+
+const pad2 = (n) => String(n).padStart(2,"0");
+const fmtMMSS = (sec) => `${Math.floor(sec/60)}:${pad2(sec%60)}`;
+const clampInt = (v,min,max) => {
+  v = Math.floor(Number(v)); if (!Number.isFinite(v)) v=min;
+  if (max!==undefined) v=Math.min(v,max);
+  return Math.max(min,v);
+};
+function showToast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(showToast._tid);
+  showToast._tid = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+function isoDay(d=new Date()){
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+}
+
+function loadJSON(key, fallback){
+  try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; }
+  catch{ return fallback; }
+}
+function saveJSON(key, val){
+  try{ localStorage.setItem(key, JSON.stringify(val)); }catch{}
+}
+function loadHistory(){ return loadJSON(LS.historyKey, []); }
+function saveHistory(arr){ saveJSON(LS.historyKey, arr.slice(0,60)); }
+
+function loadStreak(){ return clampInt(localStorage.getItem(LS.streakKey) || 0, 0, 9999); }
+function saveStreak(n){ localStorage.setItem(LS.streakKey, String(n)); }
+
+function loadLevel(){ return clampInt(localStorage.getItem(LS.levelKey) || 3, 1, 7); }
+function saveLevel(n){ localStorage.setItem(LS.levelKey, String(clampInt(n,1,7))); }
+
+/* =========================
+   AUDIO + VIBRATION
+========================= */
+let audioCtx=null;
+function beep(){
+  try{
+    if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const ctx = audioCtx;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type="sine"; osc.frequency.value=880;
+    gain.gain.value=0.0001;
+    osc.connect(gain); gain.connect(ctx.destination);
+    const t = ctx.currentTime;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.15, t+0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t+0.20);
+    osc.start(t); osc.stop(t+0.22);
+  }catch{}
+}
+function vibrate(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch{} }
+
+/* =========================
+   QUESTION GENERATION
+   Difficulty levels 1..7
+========================= */
+function randInt(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function makeOptions(correct, wrongs){
+  const opts = shuffle([correct, ...wrongs].slice(0,4));
+  return { opts, correctIndex: opts.indexOf(correct) };
+}
+function letter(i){ return ["A","B","C","D"][i]; }
+
+function qMath(level){
+  // level controls number size + complexity
+  const kind = pick(["mulDec","estDiv","percent","rate","fraction"]);
+  const L = level;
+
+  if (kind==="mulDec"){
+    const n = randInt(20+L*10, 60+L*20);
+    const mult = pick(L<=2 ? [0.5,0.2,0.1] : L<=4 ? [0.25,0.2,0.15,0.4] : [0.12,0.18,0.35,0.75]);
+    const ans = +(n*mult).toFixed(2);
+    const wrongs = [
+      +(ans + (L<=3 ? 2 : 4)).toFixed(2),
+      +(ans - (L<=3 ? 1 : 3)).toFixed(2),
+      +(ans + (L<=3 ? 5 : 8)).toFixed(2),
+    ];
+    const {opts, correctIndex} = makeOptions(String(ans), wrongs.map(x=>String(x)));
+    return {type:"Math", prompt:`Which is closest to: ${n} × ${mult}?`, options: opts, correctIndex,
+      explain:`${n} × ${mult} = ${ans}.`
+    };
+  }
+
+  if (kind==="estDiv"){
+    const d = pick([3,4,5,6,7,8,9,11,12].slice(0, Math.min(9, 4+L)));
+    const n = randInt(80+L*25, 160+L*40);
+    const val = n/d;
+    const rounded = Math.round(val);
+    const wrongs = [rounded-2, rounded+2, rounded+(L>=5?4:3)].map(x=>String(Math.max(1,x)));
+    const {opts, correctIndex} = makeOptions(String(rounded), wrongs);
+    return {type:"Math", prompt:`Which is closest to: ${n} ÷ ${d}?`, options: opts, correctIndex,
+      explain:`${n}/${d} ≈ ${val.toFixed(2)} → closest ≈ ${rounded}.`
+    };
+  }
+
+  if (kind==="percent"){
+    const base = randInt(80+L*20, 250+L*40);
+    const p = pick(L<=3 ? [10,20,25,50] : L<=5 ? [12,15,18,30,35] : [7,14,22,28,33]);
+    const ans = Math.round(base * (p/100));
+    const wrongs = [ans+randInt(5,20), ans-randInt(5,20), ans+randInt(25,50)].map(x=>String(Math.max(1,x)));
+    const {opts, correctIndex} = makeOptions(String(ans), wrongs);
+    return {type:"Math", prompt:`${p}% of ${base} is closest to:`, options: opts, correctIndex,
+      explain:`${p}% of ${base} = ${base}×${p}/100 ≈ ${ans}.`
+    };
+  }
+
+  if (kind==="rate"){
+    const dist = randInt(120+L*30, 240+L*60);
+    const hours = pick([2,3,4,5].slice(0, Math.min(4, 2+Math.floor(L/2))));
+    const speed = dist / hours;
+    const hours2 = hours + pick([1,2,3].slice(0, Math.min(3, 1+Math.floor(L/3))));
+    const ans = Math.round(speed * hours2);
+    const wrongs = [ans+randInt(10,40), ans-randInt(10,35), ans+randInt(45,90)].map(x=>String(Math.max(1,x)));
+    const {opts, correctIndex} = makeOptions(String(ans), wrongs);
+    return {type:"Math", prompt:`A vehicle covers ${dist} km in ${hours} hours. Same speed: how far in ${hours2} hours?`,
+      options: opts.map(x=>`${x} km`), correctIndex,
+      explain:`Speed=${(speed).toFixed(1)} km/h → ×${hours2} ≈ ${ans} km.`
+    };
+  }
+
+  // fraction smallest/largest
+  const pool = [[2,3],[3,5],[5,9],[7,10],[4,7],[3,4],[5,8],[2,5],[7,12],[9,16],[11,20]];
+  const picks = shuffle(pool).slice(0,4);
+  const vals = picks.map(([a,b])=>a/b);
+  let target = L<=3 ? Math.min(...vals) : Math.max(...vals);
+  let idx = vals.indexOf(target);
+  const correct = `${picks[idx][0]}/${picks[idx][1]}`;
+  const wrongs = picks.filter((_,i)=>i!==idx).map(([a,b])=>`${a}/${b}`);
+  const {opts, correctIndex} = makeOptions(correct, wrongs);
+  return {type:"Math", prompt:`Which fraction is the ${L<=3 ? "smallest" : "largest"}?`, options: opts, correctIndex,
+    explain:`Compare as decimals quickly; target is ${correct}.`
+  };
+}
+
+function qSequence(level){
+  const L=level;
+  const kind = pick(L<=2 ? ["double","add","square"] : L<=4 ? ["double","add","square","alt"] : ["alt","mix","square"]);
+  if (kind==="double"){
+    const a=randInt(2+L, 8+L*2);
+    const seq=[a, a*2, a*4, a*8];
+    const next=a*16;
+    const wrongs=[a*12, a*14, a*18].map(String);
+    const {opts, correctIndex} = makeOptions(String(next), wrongs);
+    return {type:"Sequence", prompt:`Complete: ${seq.join(", ")}, ___`, options: opts, correctIndex,
+      explain:`×2 each step → ${next}.`
+    };
+  }
+  if (kind==="add"){
+    let a=randInt(1,6);
+    const step1 = 2*L+1; // odd growth
+    const seq=[a];
+    let cur=a;
+    for(let i=0;i<3;i++){ cur += (step1 + i*2); seq.push(cur); }
+    const next = cur + (step1 + 3*2);
+    const wrongs=[next-2, next+2, next+6].map(x=>String(Math.max(1,x)));
+    const {opts, correctIndex} = makeOptions(String(next), wrongs);
+    return {type:"Sequence", prompt:`Complete: ${seq.join(", ")}, ___`, options: opts, correctIndex,
+      explain:`Add consecutive odds → next is ${next}.`
+    };
+  }
+  if (kind==="square"){
+    const start=randInt(1,4+Math.floor(L/2));
+    const seq=[start,start+1,start+2,start+3].map(x=>x*x);
+    const next=(start+4)*(start+4);
+    const wrongs=[next-1,next+7,next+11].map(String);
+    const {opts, correctIndex} = makeOptions(String(next), wrongs);
+    return {type:"Sequence", prompt:`Complete: ${seq.join(", ")}, ___`, options: opts, correctIndex,
+      explain:`Squares → ${(start+4)}²=${next}.`
+    };
+  }
+  if (kind==="alt"){
+    // alternating + and ×
+    const a=randInt(2,6+L);
+    const add = randInt(2,4+Math.floor(L/2));
+    const mul = pick([2,3,4].slice(0, Math.min(3,1+Math.floor(L/2))));
+    const seq=[a];
+    let cur=a;
+    cur = cur + add; seq.push(cur);
+    cur = cur * mul; seq.push(cur);
+    cur = cur + add; seq.push(cur);
+    const next = cur * mul;
+    const wrongs=[next-add, next+add, next+mul*add].map(String);
+    const {opts, correctIndex} = makeOptions(String(next), wrongs);
+    return {type:"Sequence", prompt:`Complete: ${seq.join(", ")}, ___`, options: opts, correctIndex,
+      explain:`Pattern: +${add}, ×${mul}, +${add}, ×${mul}… → ${next}.`
+    };
+  }
+  // mix: difference of differences
+  const b=randInt(5, 10+L*2);
+  const d1=randInt(1,3+Math.floor(L/2));
+  const d2=d1+randInt(1,3);
+  const d3=d2+randInt(1,3);
+  const seq=[b, b+d1, b+d1+d2, b+d1+d2+d3];
+  const d4=d3+randInt(1,3);
+  const next = seq[3]+d4;
+  const wrongs=[next-2,next+2,next+6].map(String);
+  const {opts, correctIndex} = makeOptions(String(next), wrongs);
+  return {type:"Sequence", prompt:`Complete: ${seq.join(", ")}, ___`, options: opts, correctIndex,
+    explain:`Differences increase → next is ${next}.`
+  };
+}
+
+function qLogic(level){
+  const L=level;
+  const kind = pick(L<=3 ? ["may","allnone","someall"] : ["may","allnone","someall","eitheror"]);
+  if (kind==="may"){
+    const prompt = `Some drivers are planners.\nSome planners are managers.\nWhich statement is true?`;
+    const correct = `Some drivers may be managers.`;
+    const wrongs = [`All drivers are managers.`,`No planners are drivers.`,`All managers are drivers.`];
+    const {opts, correctIndex} = makeOptions(correct, wrongs);
+    return {type:"Logic", prompt, options: opts, correctIndex,
+      explain:`We can’t guarantee overlap; “may” is the only safe conclusion.`
+    };
+  }
+  if (kind==="allnone"){
+    const A=pick(["containers","reports","orders","packages"]);
+    const B=pick(["sealed items","approved items","verified items","tracked items"]);
+    const C=pick(["damaged","late","missing","invalid"]);
+    const prompt=`All ${A} are ${B}.\nNo ${B} are ${C}.\nWhat follows?`;
+    const correct=`No ${A} are ${C}.`;
+    const wrongs=[`Some ${A} are ${C}.`,`All ${C} are ${A}.`,`Some ${B} are ${C}.`];
+    const {opts, correctIndex} = makeOptions(correct, wrongs);
+    return {type:"Logic", prompt, options: opts, correctIndex,
+      explain:`If ${A}⊆${B} and ${B}∩${C}=∅, then ${A}∩${C}=∅.`
+    };
+  }
+  if (kind==="someall"){
+    const A=pick(["planners","analysts","drivers","trainees"]);
+    const B=pick(["coordinators","supervisors","engineers","staff"]);
+    const C=pick(["employees","team members","workers","personnel"]);
+    const prompt=`Some ${A} are ${B}.\nAll ${B} are ${C}.\nWhich is definitely true?`;
+    const correct=`Some ${A} are ${C}.`;
+    const wrongs=[`All ${A} are ${C}.`,`No ${A} are ${C}.`,`All ${C} are ${A}.`];
+    const {opts, correctIndex} = makeOptions(correct, wrongs);
+    return {type:"Logic", prompt, options: opts, correctIndex,
+      explain:`Those ${A} who are ${B} must also be ${C}.`
+    };
+  }
+  // either/or (harder)
+  const X=pick(["Route A","Route B","Plan X","Plan Y"]);
+  const Y=pick(["Plan B","Route C","Plan Z","Route D"]);
+  const prompt=`Either ${X} is chosen OR ${Y} is chosen (not both).\n${X} is not chosen.\nWhat follows?`;
+  const correct=`${Y} is chosen.`;
+  const wrongs=[`${X} is chosen.`,`Both are chosen.`,`Neither is chosen.`];
+  const {opts, correctIndex} = makeOptions(correct, wrongs);
+  return {type:"Logic", prompt, options: opts, correctIndex,
+    explain:`Exclusive OR: if not ${X}, then ${Y}.`
+  };
+}
+
+function qWord(level){
+  const L=level;
+  const kind = pick(L<=3 ? ["machines","workdays","orders"] : ["machines","workdays","orders","mixture"]);
+  if (kind==="machines"){
+    const m=randInt(3,6+Math.floor(L/2));
+    const total=randInt(160+L*40, 360+L*70);
+    const h=pick([4,5,6,7].slice(0, Math.min(4,2+Math.floor(L/2))));
+    const prompt=`${m} machines produce ${total} units in ${h} hours.\nHow many units does 1 machine produce in ${h} hours?`;
+    const ans=Math.round(total/m);
+    const wrongs=[ans*2, ans+randInt(10,40), Math.max(1,ans-randInt(10,30))].map(String);
+    const {opts, correctIndex} = makeOptions(String(ans), wrongs);
+    return {type:"Word", prompt, options: opts, correctIndex,
+      explain:`Same time → divide by machines: ${total} ÷ ${m} = ${ans}.`
+    };
+  }
+  if (kind==="workdays"){
+    const p=pick([3,4,5,6].slice(0, Math.min(4,2+Math.floor(L/2))));
+    const d=pick([10,12,14,16].slice(0, Math.min(4,2+Math.floor(L/2))));
+    const p2=p*2;
+    const totalPD=p*d;
+    const ans=totalPD/p2;
+    const wrongs=[ans-2, ans+2, ans+4].map(x=>String(Math.max(1,x)));
+    const {opts, correctIndex} = makeOptions(String(ans), wrongs);
+    return {type:"Word", prompt:`A project takes ${d} days for ${p} people.\nHow many days for ${p2} people (same rate)?`,
+      options: opts, correctIndex,
+      explain:`Person-days constant: ${p}×${d}=${totalPD}; ÷${p2}=${ans}.`
+    };
+  }
+  if (kind==="orders"){
+    const orders=randInt(90+L*20, 180+L*35);
+    const h1=pick([2,3,4,5].slice(0, Math.min(4,2+Math.floor(L/2))));
+    const h2=h1+pick([1,2,3].slice(0, Math.min(3,1+Math.floor(L/2))));
+    const rate=orders/h1;
+    const ans=Math.round(rate*h2);
+    const wrongs=[ans-20, ans+20, ans+40].map(x=>String(Math.max(1,x)));
+    const {opts, correctIndex} = makeOptions(String(ans), wrongs);
+    return {type:"Word", prompt:`A warehouse processes ${orders} orders in ${h1} hours.\nAt the same rate, how many in ${h2} hours?`,
+      options: opts, correctIndex,
+      explain:`Rate=${(rate).toFixed(1)}/h; ×${h2} ≈ ${ans}.`
+    };
+  }
+  // mixture (harder multi-step)
+  const base=randInt(80+L*20, 140+L*30);
+  const inc=randInt(10, 30+L*5);
+  const pct=pick([10,15,20,25,30].slice(0, Math.min(5,2+Math.floor(L/2))));
+  const ans=Math.round((base+inc)*(pct/100));
+  const wrongs=[ans+randInt(3,15), ans-randInt(3,15), ans+randInt(20,45)].map(x=>String(Math.max(1,x)));
+  const {opts, correctIndex} = makeOptions(String(ans), wrongs);
+  return {type:"Word", prompt:`A value increases from ${base} to ${base+inc}.\nWhat is ${pct}% of the new value?`,
+    options: opts, correctIndex,
+    explain:`New=${base+inc}; ${pct}% → ${(base+inc)}×${pct}/100 ≈ ${ans}.`
+  };
+}
+
+function genQuestion(type, level){
+  if (type==="math") return qMath(level);
+  if (type==="sequence") return qSequence(level);
+  if (type==="logic") return qLogic(level);
+  if (type==="word") return qWord(level);
+  return pick([qMath,qSequence,qLogic,qWord])(level);
+}
+
+/* =========================
+   ADAPTIVE DIFFICULTY MODEL
+   - Each session updates global level (1..7)
+   - Uses accuracy + avg time usage
+========================= */
+function computeNewLevel(oldLevel, acc, avgSec, tpq, adaptOn){
+  if (!adaptOn) return oldLevel;
+
+  // time usage ratio (lower is better)
+  const usage = Math.min(2, avgSec / Math.max(1,tpq));
+
+  // thresholds (tuned for practice)
+  // high accuracy + fast -> level up
+  // low accuracy -> level down
+  let delta = 0;
+
+  if (acc >= 0.80 && usage <= 0.85) delta = +1;
+  else if (acc >= 0.90) delta = +1;
+  else if (acc < 0.55) delta = -1;
+  else if (acc < 0.45) delta = -2;
+
+  // if very slow, don’t level up even with ok accuracy
+  if (usage > 1.10 && delta > 0) delta = 0;
+
+  return clampInt(oldLevel + delta, 1, 7);
+}
+
+/* =========================
+   STREAK
+========================= */
+function updateStreakOnComplete(){
+  const today = isoDay();
+  const last = localStorage.getItem(LS.lastDoneKey);
+  if (!last){
+    saveStreak(1);
+    localStorage.setItem(LS.lastDoneKey, today);
+    return;
+  }
+  if (last === today) return;
+  const lastDate = new Date(last+"T00:00:00");
+  const todayDate = new Date(today+"T00:00:00");
+  const diffDays = Math.round((todayDate-lastDate)/(1000*60*60*24));
+  if (diffDays === 1) saveStreak(loadStreak()+1);
+  else saveStreak(1);
+  localStorage.setItem(LS.lastDoneKey, today);
+}
+
+/* =========================
+   APP STATE
+========================= */
+const state = {
+  tab:"daily",
+  running:false,
+  intervalId:null,
+
+  mode:"daily",          // daily|custom
+  qCount:15,
+  totalSeconds:12*60,
+  tpq:48,
+
+  mixMode:"balanced",
+  focusType:"all",
+  alertMode:"beep",
+  adaptOn:true,
+
+  level: loadLevel(),       // global current level
+  startLevel: 3,            // session start
+
+  currentQ:1,
+  perQRemaining:48,
+  totalRemaining:12*60,
+
+  questions:[],
+  answers:[],               // {choiceIndex|null, msSpent, flagged:boolean, type:string, correctIndex:number}
+  locked:false,
+  flagged: new Set(),
+
+  qStartMs:0,
+};
+
+/* =========================
+   UI ELEMENTS
+========================= */
+const tabDaily = $("tabDaily");
+const tabCustom = $("tabCustom");
+const tabDash = $("tabDash");
+const dailyPane = $("dailyPane");
+const customPane = $("customPane");
+const dashPane = $("dashPane");
+
+const dailyCount = $("dailyCount");
+const dailyMinutes = $("dailyMinutes");
+const alertMode = $("alertMode");
+const mixMode = $("mixMode");
+const adaptMode = $("adaptMode");
+const startDiff = $("startDiff");
+
+const qCount = $("qCount");
+const timeMinutes = $("timeMinutes");
+const focusType = $("focusType");
+const adaptMode2 = $("adaptMode2");
+const startDiff2 = $("startDiff2");
+const alertMode2 = $("alertMode2");
+
+const tpqView = $("tpqView");
+const streakView = $("streakView");
+const levelView = $("levelView");
+
+const setupCard = $("setupCard");
+const sessionCard = $("sessionCard");
+const resultsCard = $("resultsCard");
+
+const statusDot = $("statusDot");
+const statusText = $("statusText");
+
+const startBtn = $("startBtn");
+const pauseBtn = $("pauseBtn");
+const resetBtn = $("resetBtn");
+const skipBtn = $("skipBtn");
+const flagBtn = $("flagBtn");
+
+const qProgress = $("qProgress");
+const totalLeft = $("totalLeft");
+const levelNow = $("levelNow");
+
+const timerEl = $("timer");
+const barFill = $("barFill");
+const qTypeTag = $("qTypeTag");
+const paceTag = $("paceTag");
+const flagTag = $("flagTag");
+const qText = $("qText");
+const optionsEl = $("options");
+
+const scoreView = $("scoreView");
+const accView = $("accView");
+const avgView = $("avgView");
+const doneView = $("doneView");
+const newLevelView = $("newLevelView");
+const weakAreaView = $("weakAreaView");
+const reviewList = $("reviewList");
+
+/* dashboard */
+const trendChart = $("trendChart");
+const lastScore = $("lastScore");
+const lastAcc = $("lastAcc");
+const avg7Acc = $("avg7Acc");
+const avgSec = $("avgSec");
+const weakType = $("weakType");
+const curLevelDash = $("curLevelDash");
+const historyList = $("historyList");
+const clearHistoryBtn = $("clearHistoryBtn");
+const exportBtn = $("exportBtn");
+
+/* =========================
+   UI HELPERS
+========================= */
+function setStatus(mode){
+  statusDot.classList.remove("live","pause","done");
+  if (mode==="running"){ statusDot.classList.add("live"); statusText.textContent="Running"; }
+  else if (mode==="paused"){ statusDot.classList.add("pause"); statusText.textContent="Paused"; }
+  else if (mode==="done"){ statusDot.classList.add("done"); statusText.textContent="Finished"; }
+  else { statusText.textContent="Ready"; }
+}
+function showTab(which){
+  state.tab = which;
+  tabDaily.classList.toggle("active", which==="daily");
+  tabCustom.classList.toggle("active", which==="custom");
+  tabDash.classList.toggle("active", which==="dash");
+
+  dailyPane.classList.toggle("hidden", which!=="daily");
+  customPane.classList.toggle("hidden", which!=="custom");
+  dashPane.classList.toggle("hidden", which!=="dash");
+
+  if (which==="dash") renderDashboard();
+}
+tabDaily.onclick = ()=>showTab("daily");
+tabCustom.onclick = ()=>showTab("custom");
+tabDash.onclick = ()=>showTab("dash");
+
+function readConfig(){
+  if (state.tab==="custom"){
+    state.mode = "custom";
+    state.qCount = clampInt(qCount.value, 5, 80);
+    state.totalSeconds = clampInt(timeMinutes.value, 1, 120) * 60;
+    state.focusType = focusType.value;
+    state.adaptOn = (adaptMode2.value==="on");
+    state.startLevel = clampInt(startDiff2.value, 1, 7);
+    state.alertMode = alertMode2.value;
+    state.mixMode = "balanced";
+  } else {
+    state.mode = "daily";
+    state.qCount = clampInt(dailyCount.value, 5, 60);
+    state.totalSeconds = clampInt(dailyMinutes.value, 1, 90) * 60;
+    state.mixMode = mixMode.value;
+    state.adaptOn = (adaptMode.value==="on");
+    state.startLevel = clampInt(startDiff.value, 1, 7);
+    state.alertMode = alertMode.value;
+    state.focusType = "all";
+  }
+  state.tpq = Math.max(1, Math.floor(state.totalSeconds / state.qCount));
+}
+function recalcPreview(){
+  readConfig();
+  tpqView.textContent = `${state.tpq}s`;
+  streakView.textContent = String(loadStreak());
+  levelView.textContent = String(loadLevel());
+}
+["input","change"].forEach(evt=>{
+  [dailyCount,dailyMinutes,alertMode,mixMode,adaptMode,startDiff,qCount,timeMinutes,focusType,adaptMode2,startDiff2,alertMode2]
+    .forEach(el=> el.addEventListener(evt, recalcPreview));
+});
+
+function updateTimerUI(){
+  const t = state.perQRemaining;
+  timerEl.textContent = String(t);
+  timerEl.classList.remove("good","warn","bad");
+  if (t<=2) timerEl.classList.add("bad");
+  else if (t<=7) timerEl.classList.add("warn");
+  else timerEl.classList.add("good");
+
+  qProgress.textContent = `${state.currentQ} / ${state.qCount}`;
+  totalLeft.textContent = fmtMMSS(state.totalRemaining);
+  levelNow.textContent = String(state.level);
+
+  const completed = Math.min(state.currentQ-1, state.qCount);
+  barFill.style.width = `${(completed/state.qCount)*100}%`;
+}
+
+/* =========================
+   MIXING LOGIC
+========================= */
+function buildMix(mixMode){
+  const map = {
+    balanced: ["math","sequence","logic","word"],
+    mathheavy: ["math","math","sequence","word","logic"],
+    logicheavy: ["logic","logic","word","sequence","math"],
+    sequenceheavy: ["sequence","sequence","math","word","logic"],
+    wordheavy: ["word","word","math","logic","sequence"]
+  };
+  return map[mixMode] || map.balanced;
+}
+
+/* =========================
+   SESSION BUILD
+========================= */
+function buildSession(){
+  readConfig();
+
+  state.level = state.startLevel; // session starts here; global level updates after finish
+  $("levelView").textContent = String(loadLevel());
+
+  state.currentQ = 1;
+  state.perQRemaining = state.tpq;
+  state.totalRemaining = state.totalSeconds;
+
+  state.questions = [];
+  state.answers = Array(state.qCount).fill(null);
+  state.flagged = new Set();
+  state.locked = false;
+
+  const mixArr = buildMix(state.mixMode);
+
+  for (let i=0;i<state.qCount;i++){
+    let t;
+    if (state.focusType !== "all") t = state.focusType;
+    else t = mixArr[i % mixArr.length];
+
+    // If adaptive ON, allow slight drift per question within session:
+    // if user is doing well, level can be bumped later (we do at end of session).
+    state.questions.push(genQuestion(t, state.level));
+  }
+}
+
+/* =========================
+   RENDER QUESTION
+========================= */
+function renderQuestion(){
+  const q = state.questions[state.currentQ-1];
+  qTypeTag.textContent = q.type;
+  paceTag.textContent = `${state.tpq}s/Q`;
+  flagTag.textContent = state.flagged.has(state.currentQ) ? "Flagged" : "Not flagged";
+  qText.textContent = q.prompt;
+
+  optionsEl.innerHTML = "";
+  q.options.forEach((opt, idx)=>{
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.type = "button";
+    b.disabled = state.locked;
+    b.innerHTML = `<div class="key">${letter(idx)}</div><div class="txt">${opt}</div>`;
+    b.onclick = ()=>choose(idx);
+    optionsEl.appendChild(b);
+  });
+
+  state.qStartMs = Date.now();
+  updateTimerUI();
+}
+
+/* =========================
+   ALERTS + SKIP + FLAG
+========================= */
+function alertAt2(){
+  if (state.alertMode==="silent") return;
+  beep();
+  if (state.alertMode==="beepvibe") vibrate(60);
+}
+function toggleFlag(){
+  if (!state.running) return;
+  const qn = state.currentQ;
+  if (state.flagged.has(qn)) state.flagged.delete(qn);
+  else state.flagged.add(qn);
+  flagTag.textContent = state.flagged.has(qn) ? "Flagged" : "Not flagged";
+  showToast(state.flagged.has(qn) ? `Flagged Q${qn}` : `Unflagged Q${qn}`);
+}
+function skipQuestion(){
+  if (!state.running) return;
+  const idx = state.currentQ-1;
+  if (!state.answers[idx]){
+    state.answers[idx] = {
+      choiceIndex:null,
+      msSpent: Date.now()-state.qStartMs,
+      flagged: state.flagged.has(state.currentQ),
+      type: state.questions[idx].type,
+      correctIndex: state.questions[idx].correctIndex
+    };
+  }
+  showToast("Skipped.");
+  nextQuestionOrFinish();
+}
+
+/* =========================
+   ANSWER SELECTION
+========================= */
+function lockReveal(correctIndex, chosenIndex){
+  const nodes = Array.from(optionsEl.querySelectorAll(".opt"));
+  nodes.forEach((n, idx)=>{
+    n.classList.add("locked");
+    n.disabled = true;
+    if (idx===correctIndex) n.classList.add("correct");
+    if (chosenIndex!==null && idx===chosenIndex && chosenIndex!==correctIndex) n.classList.add("wrong");
+  });
+}
+function choose(choiceIndex){
+  if (!state.running || state.locked) return;
+  const idx = state.currentQ-1;
+  const q = state.questions[idx];
+  const msSpent = Date.now()-state.qStartMs;
+
+  state.answers[idx] = {
+    choiceIndex,
+    msSpent,
+    flagged: state.flagged.has(state.currentQ),
+    type: q.type,
+    correctIndex: q.correctIndex
+  };
+
+  state.locked = true;
+  lockReveal(q.correctIndex, choiceIndex);
+
+  // small delay then auto-advance
+  setTimeout(()=>{
+    state.locked = false;
+    nextQuestionOrFinish();
+  }, 420);
+}
+
+/* =========================
+   ADVANCE + TIMER
+========================= */
+function nextQuestionOrFinish(){
+  state.currentQ += 1;
+  if (state.currentQ > state.qCount || state.totalRemaining <= 0){
+    finishSession();
+    return;
+  }
+  state.perQRemaining = state.tpq;
+  renderQuestion();
+}
+function tick(){
+  state.perQRemaining -= 1;
+  state.totalRemaining -= 1;
+
+  if (state.perQRemaining === 2) alertAt2();
+
+  if (state.perQRemaining <= 0){
+    // auto record unanswered
+    const idx = state.currentQ-1;
+    if (!state.answers[idx]){
+      const q = state.questions[idx];
+      state.answers[idx] = {
+        choiceIndex:null,
+        msSpent: state.tpq*1000,
+        flagged: state.flagged.has(state.currentQ),
+        type: q.type,
+        correctIndex: q.correctIndex
+      };
+    }
+    nextQuestionOrFinish();
+    return;
+  }
+
+  if (state.totalRemaining <= 0){
+    finishSession();
+    return;
+  }
+  updateTimerUI();
+}
+
+/* =========================
+   START/PAUSE/RESET
+========================= */
+function goSessionView(){
+  setupCard.classList.add("hidden");
+  resultsCard.classList.add("hidden");
+  sessionCard.classList.remove("hidden");
+}
+function goResultsView(){
+  sessionCard.classList.add("hidden");
+  resultsCard.classList.remove("hidden");
+  setupCard.classList.remove("hidden");
+}
+
+function start(){
+  // unlock audio on user gesture
+  if (audioCtx && audioCtx.state==="suspended"){ audioCtx.resume().catch(()=>{}); }
+
+  if (!state.running){
+    buildSession();
+    state.running = true;
+    goSessionView();
+    setStatus("running");
+    startBtn.disabled = true;
+    pauseBtn.disabled = false;
+    renderQuestion();
+    showToast("Session started.");
+  }
+
+  if (!state.intervalId) state.intervalId = setInterval(tick, 1000);
+}
+function pause(){
+  if (!state.running) return;
+  clearInterval(state.intervalId);
+  state.intervalId = null;
+  setStatus("paused");
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+  showToast("Paused.");
+}
+function resetAll(){
+  clearInterval(state.intervalId);
+  state.intervalId = null;
+  state.running = false;
+
+  setStatus("ready");
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+
+  sessionCard.classList.add("hidden");
+  resultsCard.classList.add("hidden");
+  setupCard.classList.remove("hidden");
+
+  recalcPreview();
+  renderDashboard();
+  showToast("Reset complete.");
+}
+
+/* =========================
+   FINISH + SCORING + ADAPT
+========================= */
+function finishSession(){
+  clearInterval(state.intervalId);
+  state.intervalId = null;
+  state.running = false;
+  setStatus("done");
+  startBtn.disabled = false;
+  pauseBtn.disabled = true;
+
+  const total = state.qCount;
+  let correct=0, answered=0, totalMs=0;
+  const byType = {Math:{c:0,t:0}, Sequence:{c:0,t:0}, Logic:{c:0,t:0}, Word:{c:0,t:0}};
+  const review = [];
+
+  for (let i=0;i<total;i++){
+    const q = state.questions[i];
+    const a = state.answers[i] || {choiceIndex:null, msSpent: state.tpq*1000, flagged:false, type:q.type, correctIndex:q.correctIndex};
+    const got = a.choiceIndex;
+    const ok = (got !== null && got === q.correctIndex);
+
+    if (got !== null) answered++;
+    if (ok) correct++;
+
+    totalMs += (Number.isFinite(a.msSpent) ? a.msSpent : state.tpq*1000);
+
+    // by type
+    byType[q.type].t += 1;
+    if (ok) byType[q.type].c += 1;
+
+    // review if missed OR flagged
+    if (!ok || a.flagged){
+      review.push({n:i+1, q, a, ok});
+    }
+  }
+
+  const acc = total ? correct/total : 0;
+  const avgSecQ = total ? Math.round((totalMs/1000)/total) : 0;
+
+  // weakest type
+  let weak="—", weakVal=999;
+  for (const k of Object.keys(byType)){
+    const t = byType[k].t || 0;
+    if (!t) continue;
+    const a = 1 - (byType[k].c / t);
+    if (a < weakVal) continue;
+    // we want max error rate:
+  }
+  // compute properly: max error rate
+  weak="—"; weakVal=-1;
+  for (const k of Object.keys(byType)){
+    const t = byType[k].t || 0;
+    if (!t) continue;
+    const err = 1 - (byType[k].c / t);
+    if (err > weakVal){ weakVal = err; weak = k; }
+  }
+
+  // adaptive level update (global)
+  const oldLevel = loadLevel();
+  const newLevel = computeNewLevel(oldLevel, acc, avgSecQ, state.tpq, state.adaptOn);
+  saveLevel(newLevel);
+
+  // streak updates only for daily mode
+  if (state.mode==="daily") updateStreakOnComplete();
+
+  // save history
+  const hist = loadHistory();
+  hist.unshift({
+    when: new Date().toISOString(),
+    mode: state.mode,
+    qCount: total,
+    minutes: Math.round(state.totalSeconds/60),
+    tpq: state.tpq,
+    correct, total,
+    acc: Math.round(acc*100),
+    avgSecQ,
+    levelBefore: oldLevel,
+    levelAfter: newLevel,
+    weak
+  });
+  saveHistory(hist);
+
+  // render results
+  scoreView.textContent = `${correct}/${total}`;
+  accView.textContent = `${Math.round(acc*100)}%`;
+  avgView.textContent = `${avgSecQ}s`;
+  doneView.textContent = `${answered}/${total}`;
+  newLevelView.textContent = String(newLevel);
+  weakAreaView.textContent = weak;
+
+  // review list
+  reviewList.innerHTML = "";
+  if (review.length === 0){
+    const div=document.createElement("div");
+    div.className="item";
+    div.innerHTML = `<div class="left"><div class="t">Perfect run ✅</div><div class="s">No missed or flagged questions.</div></div><div class="right">🔥</div>`;
+    reviewList.appendChild(div);
+  } else {
+    review.slice(0,20).forEach(r=>{
+      const got = r.a.choiceIndex===null ? "—" : letter(r.a.choiceIndex);
+      const corr = letter(r.q.correctIndex);
+      const div=document.createElement("div");
+      div.className="item";
+      div.innerHTML = `
+        <div class="left">
+          <div class="t">Q${r.n} • ${r.q.type} ${r.a.flagged ? "• 🚩" : ""}</div>
+          <div class="s">Your: ${got} • Correct: ${corr}</div>
+        </div>
+        <div class="right">Tap</div>`;
+      div.onclick = ()=>alert(
+        `Q${r.n} (${r.q.type})\n\n${r.q.prompt}\n\nCorrect: ${corr}\n\nWhy:\n${r.q.explain}`
+      );
+      reviewList.appendChild(div);
+    });
+    if (review.length>20){
+      const more=document.createElement("div");
+      more.className="hint";
+      more.textContent = `+ ${review.length-20} more not shown. Keep drilling.`;
+      reviewList.appendChild(more);
+    }
+  }
+
+  goResultsView();
+  recalcPreview();
+  renderDashboard();
+  showToast("Finished. Review mistakes → drill again.");
+}
+
+/* =========================
+   DASHBOARD RENDERING
+========================= */
+function renderDashboard(){
+  const hist = loadHistory();
+  // Top KPIs
+  const lvl = loadLevel();
+  curLevelDash.textContent = String(lvl);
+  streakView.textContent = String(loadStreak());
+  levelView.textContent = String(lvl);
+
+  if (hist.length===0){
+    lastScore.textContent = "—";
+    lastAcc.textContent = "—";
+    avg7Acc.textContent = "—";
+    avgSec.textContent = "—";
+    weakType.textContent = "—";
+    historyList.innerHTML = `<div class="item"><div class="left"><div class="t">No history yet</div><div class="s">Complete a drill to see trends.</div></div><div class="right">—</div></div>`;
+    drawTrendChart([]);
+    return;
+  }
+
+  const last = hist[0];
+  lastScore.textContent = `${last.correct}/${last.total}`;
+  lastAcc.textContent = `${last.acc}%`;
+  avgSec.textContent = `${last.avgSecQ}s`;
+  weakType.textContent = last.weak || "—";
+
+  // 7-day avg accuracy (by sessions in last 7 days)
+  const now = new Date();
+  const weekAgo = new Date(now.getTime()-7*24*60*60*1000);
+  const week = hist.filter(h => new Date(h.when) >= weekAgo);
+  const avg7 = week.length ? Math.round(week.reduce((s,h)=>s+h.acc,0)/week.length) : last.acc;
+  avg7Acc.textContent = `${avg7}%`;
+
+  // history list
+  historyList.innerHTML = "";
+  hist.slice(0,10).forEach(h=>{
+    const d = new Date(h.when);
+    const date = `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+    const label = h.mode==="daily" ? "Daily" : "Custom";
+    const div=document.createElement("div");
+    div.className="item";
+    div.innerHTML = `
+      <div class="left">
+        <div class="t">${label} • ${h.qCount}Q • ${h.minutes}m • L${h.levelBefore}→L${h.levelAfter}</div>
+        <div class="s">${date} • Acc ${h.acc}% • Avg ${h.avgSecQ}s/Q • Weak: ${h.weak}</div>
+      </div>
+      <div class="right">${h.correct}/${h.total}</div>`;
+    historyList.appendChild(div);
+  });
+
+  // chart points (last 14 sessions)
+  drawTrendChart(hist.slice(0,14).reverse());
+}
+
+function drawTrendChart(points){
+  const c = trendChart;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+
+  // background grid
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "rgba(255,255,255,.10)";
+  for(let y=20;y<c.height;y+=40){
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(c.width,y); ctx.stroke();
+  }
+
+  // title
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  ctx.font = "900 13px ui-sans-serif, system-ui";
+  ctx.fillText("Accuracy trend (last sessions)", 12, 18);
+
+  if (!points || points.length<2){
+    ctx.fillStyle = "rgba(255,255,255,.55)";
+    ctx.font = "600 12px ui-sans-serif, system-ui";
+    ctx.fillText("Do a few drills to populate the trend.", 12, 42);
+    return;
+  }
+
+  const xs = points.map((_,i)=> i);
+  const ys = points.map(p=> p.acc);
+
+  const minY = 0, maxY = 100;
+  const padX = 16, padY = 18;
+  const W = c.width - padX*2, H = c.height - padY*2;
+
+  const X = (i)=> padX + (i/(points.length-1))*W;
+  const Y = (v)=> padY + (1-(v-minY)/(maxY-minY))*H;
+
+  // line
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(124,92,255,.95)";
+  ctx.beginPath();
+  ctx.moveTo(X(0), Y(ys[0]));
+  for(let i=1;i<ys.length;i++) ctx.lineTo(X(i), Y(ys[i]));
+  ctx.stroke();
+
+  // points
+  ctx.fillStyle = "rgba(61,220,151,.95)";
+  for(let i=0;i<ys.length;i++){
+    ctx.beginPath();
+    ctx.arc(X(i), Y(ys[i]), 4, 0, Math.PI*2);
+    ctx.fill();
+  }
+
+  // last label
+  const last = ys[ys.length-1];
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.font = "900 12px ui-sans-serif, system-ui";
+  ctx.fillText(`${last}%`, X(ys.length-1)-10, Y(last)-10);
+}
+
+/* =========================
+   BUTTONS
+========================= */
+$("startBtn").onclick = start;
+$("pauseBtn").onclick = pause;
+$("resetBtn").onclick = resetAll;
+$("skipBtn").onclick = skipQuestion;
+$("flagBtn").onclick = toggleFlag;
+
+clearHistoryBtn.onclick = ()=>{
+  if (!confirm("Clear all local history and streak?")) return;
+  localStorage.removeItem(LS.historyKey);
+  localStorage.removeItem(LS.streakKey);
+  localStorage.removeItem(LS.lastDoneKey);
+  saveLevel(3);
+  showToast("Cleared.");
+  renderDashboard();
+  recalcPreview();
+};
+
+exportBtn.onclick = ()=>{
+  const hist = loadHistory();
+  const blob = new Blob([JSON.stringify(hist,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "cognitive_trainer_history.json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
+
+/* =========================
+   INIT
+========================= */
+(function init(){
+  setStatus("ready");
+  pauseBtn.disabled = true;
+  recalcPreview();
+  renderDashboard();
+
+  // PWA service worker
+  if ("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
